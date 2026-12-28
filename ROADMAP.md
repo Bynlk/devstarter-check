@@ -1,15 +1,16 @@
 # Roadmap
 
-The first release focuses on making Node.js project onboarding easier.
+DevStarter Check focuses on making Node.js project onboarding easier. Version 0.2.0 adds configurable warning exceptions, package-manager alignment and a reusable GitHub Action.
 
 ## Proposed improvements
 
-- Add optional configuration that allows projects to suppress checks by ID.
-- Validate a declared package manager against its lockfile.
+- Add a JSON Schema for the configuration so editors can offer completion.
+- Add a Markdown report format for GitHub job summaries.
 - Add an optional check for documented setup commands.
 - Explore workspace-aware checks for monorepos, with clear limits on directory traversal.
 - Provide examples of how teachers can use the JSON report in coursework tooling.
 - Gather feedback from real users before deciding which checks should become defaults.
+- Publish the package to npm after maintainer authentication and 2FA are complete.
 
 These are proposed features, not completed functionality.
 
