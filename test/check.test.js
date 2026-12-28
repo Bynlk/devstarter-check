@@ -1,0 +1,194 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, mkdir, rm, symlink, readdir, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { inspectProject, hasFailures, formatReport } from '../src/index.js';
+
+const cli = fileURLToPath(new URL('../bin/devstarter-check.js', import.meta.url));
+
+const goodManifest = {
+  name: 'example',
+  scripts: { test: 'node --test' },
+  engines: { node: '>=20' },
+  license: 'MIT'
+};
+
+async function fixture(t, manifest = goodManifest, files = []) {
+  const dir = await mkdtemp(join(tmpdir(), 'devstarter-test-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  if (manifest !== null) {
+    await writeFile(join(dir, 'package.json'), typeof manifest === 'string' ? manifest : JSON.stringify(manifest));
+  }
+  for (const file of files) await writeFile(join(dir, file), 'example contents');
+  return dir;
+}
+
+const goodFiles = ['README.md', 'LICENSE', '.gitignore', 'package-lock.json'];
+const get = (report, id) => report.checks.find(check => check.id === id);
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+
+test('a complete project passes all checks', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, goodFiles));
+  assert.equal(report.formatVersion, 1);
+  assert.equal(report.summary.pass, 9);
+  assert.equal(report.summary.warn, 0);
+  assert.equal(report.summary.error, 0);
+  assert.equal(hasFailures(report, { strict: true }), false);
+});
+
+test('missing manifest is an error', async t => {
+  const report = await inspectProject(await fixture(t, null));
+  assert.equal(get(report, 'manifest').status, 'error');
+  assert.equal(hasFailures(report), true);
+  assert.equal(get(report, 'scripts'), undefined);
+});
+
+test('invalid JSON is reported without throwing', async t => {
+  const report = await inspectProject(await fixture(t, '{"name":'));
+  assert.equal(get(report, 'manifest').status, 'error');
+});
+
+test('an array is not a valid manifest object', async t => {
+  const report = await inspectProject(await fixture(t, '[]'));
+  assert.equal(get(report, 'manifest').status, 'error');
+});
+
+test('a manifest with a UTF-8 BOM is accepted', async t => {
+  const report = await inspectProject(await fixture(t, '\uFEFF' + JSON.stringify(goodManifest)));
+  assert.equal(get(report, 'manifest').status, 'pass');
+});
+
+test('a directory named package.json is rejected', async t => {
+  const dir = await fixture(t, null);
+  await mkdir(join(dir, 'package.json'));
+  assert.equal(get(await inspectProject(dir), 'manifest').status, 'error');
+});
+
+test('a symbolic link manifest is rejected rather than read', async t => {
+  const dir = await fixture(t, null);
+  await writeFile(join(dir, 'other.json'), '{}');
+  await symlink(join(dir, 'other.json'), join(dir, 'package.json'));
+  assert.equal(get(await inspectProject(dir), 'manifest').status, 'error');
+});
+
+test('oversized manifest is rejected', async t => {
+  const dir = await fixture(t, ' '.repeat(1024 * 1024 + 1));
+  assert.equal(get(await inspectProject(dir), 'manifest').status, 'error');
+});
+
+test('minimal manifest produces warnings with actionable suggestions', async t => {
+  const report = await inspectProject(await fixture(t, {}));
+  assert.equal(report.summary.error, 0);
+  assert.equal(report.summary.warn, 8);
+  assert.ok(report.checks.filter(c => c.status === 'warn').every(c => c.suggestion));
+  assert.equal(hasFailures(report), false);
+  assert.equal(hasFailures(report, { strict: true }), true);
+});
+
+test('default npm test placeholder is flagged', async t => {
+  const report = await inspectProject(await fixture(t, { ...goodManifest, scripts: { test: 'echo "Error: no test specified" && exit 1' } }));
+  assert.equal(get(report, 'test-script').status, 'warn');
+});
+
+test('invalid scripts field is an error', async t => {
+  const report = await inspectProject(await fixture(t, { ...goodManifest, scripts: [] }));
+  assert.equal(get(report, 'scripts').status, 'error');
+});
+
+test('multiple package managers are flagged', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, ['package-lock.json', 'pnpm-lock.yaml']));
+  assert.equal(get(report, 'lockfile').status, 'warn');
+});
+
+test('npm lock and shrinkwrap count as one package manager', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, ['package-lock.json', 'npm-shrinkwrap.json']));
+  assert.equal(get(report, 'lockfile').status, 'pass');
+});
+
+test('bun lockfile formats count as one package manager', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, ['bun.lock', 'bun.lockb']));
+  assert.equal(get(report, 'lockfile').status, 'pass');
+});
+
+test('private project does not warn about a missing license file', async t => {
+  const report = await inspectProject(await fixture(t, { ...goodManifest, private: true, license: 'UNLICENSED' }));
+  assert.equal(get(report, 'license-file').status, 'info');
+});
+
+test('environment files produce only a note; templates do not', async t => {
+  const dir = await fixture(t, goodManifest, ['.env.example']);
+  assert.equal(get(await inspectProject(dir), 'local-env'), undefined);
+  await writeFile(join(dir, '.env.local'), 'SECRET=abc');
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'local-env').status, 'info');
+  assert.ok(!JSON.stringify(report).includes('SECRET=abc'));
+});
+
+test('readme and license names are case-insensitive', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, ['ReadMe.txt', 'licence.md']));
+  assert.equal(get(report, 'readme').status, 'pass');
+  assert.equal(get(report, 'license-file').status, 'pass');
+});
+
+test('readme directories and symlink lockfiles are not treated as files', async t => {
+  const dir = await fixture(t);
+  await mkdir(join(dir, 'README.md'));
+  await symlink(join(dir, 'package.json'), join(dir, 'package-lock.json'));
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'readme').status, 'warn');
+  assert.equal(get(report, 'lockfile').status, 'warn');
+});
+
+test('inspection does not run scripts or modify the project', async t => {
+  const dir = await fixture(t, { ...goodManifest, scripts: { test: 'touch ran-test' } });
+  const original = await readFile(join(dir, 'package.json'), 'utf8');
+  await inspectProject(dir);
+  assert.deepEqual(await readdir(dir), ['package.json']);
+  assert.equal(await readFile(join(dir, 'package.json'), 'utf8'), original);
+});
+
+test('plain text report includes status and summary', async t => {
+  const report = await inspectProject(await fixture(t, goodManifest, goodFiles));
+  assert.match(formatReport(report), /\[PASS\]/);
+  assert.match(formatReport(report), /9 passed · 0 warnings · 0 errors/);
+});
+
+test('CLI emits valid JSON and proper status', async t => {
+  const dir = await fixture(t, goodManifest, goodFiles);
+  const out = run(dir, '--json', '--strict');
+  assert.equal(out.status, 0);
+  assert.equal(JSON.parse(out.stdout).summary.pass, 9);
+});
+
+test('CLI warning exit code changes with strict mode', async t => {
+  const dir = await fixture(t, {});
+  assert.equal(run(dir).status, 0);
+  assert.equal(run(dir, '--strict').status, 1);
+});
+
+test('CLI exits 1 on a missing manifest', async t => {
+  const dir = await fixture(t, null);
+  assert.equal(run(dir).status, 1);
+});
+
+test('CLI exits 2 on invalid directory', async t => {
+  const dir = await fixture(t);
+  assert.equal(run(join(dir, 'missing')).status, 2);
+});
+
+test('CLI exits 2 on unexpected arguments', () => {
+  assert.equal(run('--not-an-option').status, 2);
+  assert.equal(run('.', '.').status, 2);
+});
+
+test('CLI help and version are accessible', () => {
+  assert.match(run('--help').stdout, /Usage: devstarter-check/);
+  assert.equal(run('--version').stdout.trim(), '0.1.0');
+});
+
+test('invalid library argument rejects clearly', async () => {
+  await assert.rejects(inspectProject(''), TypeError);
+});
