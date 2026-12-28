@@ -1,0 +1,21 @@
+{
+  "name": "devstarter-check",
+  "version": "0.1.0",
+  "description": "Offline, beginner-friendly readiness checks for Node.js projects, as a CLI and library.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "import": "./src/index.js" }
+  },
+  "types": "./src/index.d.ts",
+  "bin": { "devstarter-check": "./bin/devstarter-check.js" },
+  "files": ["src", "bin", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test",
+    "check": "node bin/devstarter-check.js .",
+    "prepack": "npm test"
+  },
+  "keywords": ["nodejs", "cli", "onboarding", "project-health", "developer-tools"],
+  "dependencies": {}
+}
