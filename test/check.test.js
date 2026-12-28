@@ -184,11 +184,85 @@ test('CLI exits 2 on unexpected arguments', () => {
   assert.equal(run('.', '.').status, 2);
 });
 
-test('CLI help and version are accessible', () => {
+test('CLI help and version are accessible', async () => {
   assert.match(run('--help').stdout, /Usage: devstarter-check/);
-  assert.equal(run('--version').stdout.trim(), '0.1.0');
+  const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(run('--version').stdout.trim(), pkg.version);
 });
 
 test('invalid library argument rejects clearly', async () => {
   await assert.rejects(inspectProject(''), TypeError);
+});
+
+test('declared npm package manager is matched to its lockfile', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: 'npm@10.9.4' }, goodFiles);
+  assert.equal(get(await inspectProject(dir), 'package-manager').status, 'pass');
+});
+
+test('declared pnpm manager is matched to its lockfile', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: 'pnpm@10.0.0' }, ['pnpm-lock.yaml']);
+  assert.equal(get(await inspectProject(dir), 'package-manager').status, 'pass');
+});
+
+test('package manager declaration conflicts with existing lockfile', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: 'yarn@4.0.0' }, ['package-lock.json']);
+  assert.equal(get(await inspectProject(dir), 'package-manager').status, 'warn');
+});
+
+test('malformed package manager is warned about', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: ['npm'] }, goodFiles);
+  assert.equal(get(await inspectProject(dir), 'package-manager').status, 'warn');
+});
+
+test('package manager without lockfile stays informational', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: 'bun@1.3.0' }, []);
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'package-manager').status, 'info');
+  assert.equal(get(report, 'lockfile').status, 'warn');
+});
+
+test('conflicting lockfile families still produce a warning', async t => {
+  const dir = await fixture(t, { ...goodManifest, packageManager: 'npm@10.9.4' }, ['package-lock.json', 'yarn.lock']);
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'package-manager').status, 'info');
+  assert.equal(get(report, 'lockfile').status, 'warn');
+});
+
+test('a configured warning remains visible as a note and passes strict mode', async t => {
+  const dir = await fixture(t, { ...goodManifest, devstarterCheck: { ignoreWarnings: ['readme'] } }, ['LICENSE', '.gitignore', 'package-lock.json']);
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'readme').status, 'info');
+  assert.match(get(report, 'readme').message, /^Ignored warning:/);
+  assert.equal(hasFailures(report, { strict: true }), false);
+  assert.equal(report.summary.info, 1);
+});
+
+test('ignoring a passing check does not change it', async t => {
+  const dir = await fixture(t, { ...goodManifest, devstarterCheck: { ignoreWarnings: ['readme'] } }, goodFiles);
+  assert.equal(get(await inspectProject(dir), 'readme').status, 'pass');
+});
+
+test('invalid warning IDs cannot silence errors', async t => {
+  const dir = await fixture(t, { ...goodManifest, scripts: [], devstarterCheck: { ignoreWarnings: ['scripts'] } }, goodFiles);
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'scripts').status, 'error');
+  assert.equal(get(report, 'configuration').status, 'error');
+  assert.equal(hasFailures(report), true);
+});
+
+test('unknown configuration keys are rejected', async t => {
+  const dir = await fixture(t, { ...goodManifest, devstarterCheck: { ignoreWarning: ['readme'] } }, goodFiles);
+  assert.equal(get(await inspectProject(dir), 'configuration').status, 'error');
+});
+
+test('non-array ignored warning configuration is rejected', async t => {
+  const dir = await fixture(t, { ...goodManifest, devstarterCheck: { ignoreWarnings: 'readme' } }, goodFiles);
+  assert.equal(get(await inspectProject(dir), 'configuration').status, 'error');
+});
+
+test('configuration is optional and empty configuration is accepted', async t => {
+  const dir = await fixture(t, { ...goodManifest, devstarterCheck: {} }, goodFiles);
+  const report = await inspectProject(dir);
+  assert.equal(get(report, 'configuration'), undefined);
+  assert.equal(hasFailures(report, { strict: true }), false);
 });
