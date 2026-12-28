@@ -25,11 +25,18 @@ You can also install a local development build:
 
 ```sh
 npm pack
-npm install -g ./devstarter-check-0.1.0.tgz
+npm install -g ./devstarter-check-0.2.0.tgz
 devstarter-check /path/to/project
 ```
 
-The package is prepared for registry publication but has not yet been published. The npm package name is provisional until availability is confirmed.
+For a published release asset, install directly from GitHub without cloning the repository:
+
+```sh
+npm install -g https://github.com/Marto69123/devstarter-check/releases/download/v0.2.0/devstarter-check-0.2.0.tgz
+devstarter-check .
+```
+
+npm registry publication is pending. See [GitHub Releases](https://github.com/Marto69123/devstarter-check/releases) for available versions.
 
 ## Example
 
@@ -50,7 +57,7 @@ DevStarter project check
 - Valid JSON object in package.json
 - Package name, test script, and Node.js runtime declaration
 - Package license declaration and license file
-- Dependency lockfiles and conflicting package managers
+- Dependency lockfiles, conflicting package managers, and mismatches with a declared packageManager
 - README and .gitignore
 - Presence of local environment files, without reading their contents
 
@@ -67,6 +74,50 @@ Checks only the selected directory. This is a lightweight convention checker, no
 | `--version` | Print package version |
 
 Exit code 0 means no errors (and no warnings in strict mode). Exit code 1 means checks failed. Exit code 2 means invalid arguments or an unreadable directory.
+
+## Use it in GitHub Actions
+
+Add this workflow to a Node.js project as `.github/workflows/project-readiness.yml`. It checks the repository on every pull request. No registry installation or additional secrets are required.
+
+```yaml
+name: Project readiness
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: Marto69123/devstarter-check@v0.2.0
+        with:
+          strict: 'true'
+```
+
+The action requires Node.js 20+ on PATH. It accepts `directory` (default `.`), `strict` (`true` or `false`, default `false`), and `format` (`text` or `json`). It exits with the same status as the CLI. For production workflows, pin third-party actions to the reviewed commit SHA.
+
+## Configure intentional exceptions
+
+A project may intentionally omit some conventions. In its own `package.json`, add:
+
+```json
+{
+  "devstarterCheck": {
+    "ignoreWarnings": ["license-file", "lockfile"]
+  }
+}
+```
+
+Only listed warning IDs are downgraded to informational notes; they stay visible in the report. Errors can never be ignored. Passing checks keep their status. Invalid configuration is an error.
+
+Supported IDs: `name`, `test-script`, `node-version`, `license-field`, `lockfile`, `package-manager`, `readme`, `license-file`, `gitignore`. For example, an intentionally unpublished project might ignore a license warning, while an educational repository might allow a missing lockfile.
+
+If `packageManager` is declared, the checker verifies consistency with recognized lockfile families (npm, pnpm, Yarn, Bun). It does not validate every version constraint or modify lockfiles.
 
 ## Library API
 
@@ -100,7 +151,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved, [ROADMAP.md](ROADMAP.md)
 
 ## Status
 
-Version 0.1.0 is an initial implementation. Adoption, dependents, community contributions, and registry download counts are not yet established. Current impact should be measured from the public repository and registry after release, not estimated from this source archive.
+Version 0.2.0 builds on the initial release with configurable warning exceptions, package-manager alignment and a reusable GitHub Action. Adoption, dependents, community contributions, and registry download counts are not yet established. Current impact should be measured from the public repository and registry after release, not estimated from this source archive.
 
 ## License
 

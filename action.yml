@@ -1,0 +1,37 @@
+name: DevStarter Check
+description: Read-only project readiness checks with beginner-friendly suggestions
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  directory:
+    description: Node.js project directory relative to the workflow working directory
+    default: '.'
+  strict:
+    description: Fail on warnings as well as errors (true or false)
+    default: 'false'
+  format:
+    description: Report output format (text or json)
+    default: text
+runs:
+  using: composite
+  steps:
+    - name: Inspect project
+      shell: bash
+      env:
+        DEVSTARTER_DIRECTORY: ${{ inputs.directory }}
+        DEVSTARTER_STRICT: ${{ inputs.strict }}
+        DEVSTARTER_FORMAT: ${{ inputs.format }}
+      run: |
+        args=()
+        case "$DEVSTARTER_STRICT" in
+          true) args+=(--strict) ;;
+          false) ;;
+          *) echo "strict must be true or false" >&2; exit 2 ;;
+        esac
+        case "$DEVSTARTER_FORMAT" in
+          json) args+=(--json) ;;
+          text) ;;
+          *) echo "format must be text or json" >&2; exit 2 ;;
+        esac
+        node "$GITHUB_ACTION_PATH/bin/devstarter-check.js" "${args[@]}" -- "$DEVSTARTER_DIRECTORY"

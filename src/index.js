@@ -3,6 +3,10 @@ import { resolve, join } from 'node:path';
 
 const LOCKFILES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const MAX_MANIFEST_BYTES = 1024 * 1024;
+const IGNORABLE_WARNINGS = new Set([
+  'name', 'test-script', 'node-version', 'license-field', 'lockfile',
+  'package-manager', 'readme', 'license-file', 'gitignore'
+]);
 
 function result(id, status, message, suggestion) {
   return { id, status, message, ...(suggestion ? { suggestion } : {}) };
@@ -76,6 +80,20 @@ export async function inspectProject(directory = '.') {
     checks.push(result('lockfile', managers.size > 1 ? 'warn' : locks.length ? 'pass' : 'warn',
       managers.size > 1 ? 'Lockfiles from multiple package managers were found.' : locks.length ? 'A dependency lockfile exists.' : 'No dependency lockfile found.',
       managers.size > 1 ? 'Choose one package manager and remove stale lockfiles after reviewing them.' : locks.length ? undefined : 'Install dependencies with your chosen package manager and commit the lockfile when appropriate.'));
+    if (manifest.packageManager !== undefined) {
+      const match = typeof manifest.packageManager === 'string'
+        ? /^(npm|pnpm|yarn|bun)@[^\s]+$/.exec(manifest.packageManager)
+        : null;
+      if (!match) {
+        checks.push(result('package-manager', 'warn', 'The packageManager declaration is not recognized.', 'Use a supported declaration such as npm@10.9.4 or pnpm@10.0.0.'));
+      } else if (managers.size && !managers.has(match[1])) {
+        checks.push(result('package-manager', 'warn', 'The declared package manager does not match the detected lockfile.', 'Review the packageManager field and lockfile before choosing a single manager.'));
+      } else if (managers.size === 1) {
+        checks.push(result('package-manager', 'pass', 'The declared package manager matches its lockfile.'));
+      } else {
+        checks.push(result('package-manager', 'info', 'The declared package manager could not be matched to exactly one lockfile family.'));
+      }
+    }
   }
 
   const readme = asset(entries, /^readme(?:\.(?:md|txt|rst))?$/i);
@@ -89,6 +107,29 @@ export async function inspectProject(directory = '.') {
   const envFiles = entries.filter(entry => entry.isFile() && /^\.env(?:\..+)?$/.test(entry.name) && !/\.(?:example|sample|template)$/.test(entry.name));
   if (envFiles.length) {
     checks.push(result('local-env', 'info', 'Local environment files exist (contents were not read).', 'Check that files containing secrets are ignored and never committed.'));
+  }
+
+  // Teams can document intentional exceptions without hiding malformed manifests
+  // or other errors. Keep the downgraded warning visible and retain its stable ID.
+  const config = manifest?.devstarterCheck;
+  if (config !== undefined) {
+    const isValid = isObject(config)
+      && Object.keys(config).every(key => key === 'ignoreWarnings')
+      && (config.ignoreWarnings === undefined || (
+        Array.isArray(config.ignoreWarnings)
+        && config.ignoreWarnings.every(id => typeof id === 'string' && IGNORABLE_WARNINGS.has(id))
+      ));
+    if (!isValid) {
+      checks.push(result('configuration', 'error', 'Invalid devstarterCheck configuration.', 'Use an object with an ignoreWarnings array of supported check IDs; see the README.'));
+    } else {
+      const ignored = new Set(config.ignoreWarnings ?? []);
+      for (const check of checks) {
+        if (check.status === 'warn' && ignored.has(check.id)) {
+          check.status = 'info';
+          check.message = 'Ignored warning: ' + check.message;
+        }
+      }
+    }
   }
 
   const summary = { pass: 0, warn: 0, error: 0, info: 0 };
