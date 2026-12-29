@@ -1,0 +1,79 @@
+name: Release v0.3.0
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: Publish to npm (requires trusted publisher configuration)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-v0.3.0
+  cancel-in-progress: false
+
+env:
+  RELEASE_SHA: b8c2aeefad2c9db80af8df1660d441e81122b7c0
+  RELEASE_TAG: v0.3.0
+
+jobs:
+  verify:
+    if: github.repository == 'Marto69123/devstarter-check' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b8c2aeefad2c9db80af8df1660d441e81122b7c0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm pack --dry-run
+      - run: node -e "if (require('./package.json').version !== '0.3.0' || require('./package-lock.json').version !== '0.3.0') process.exit(1)"
+
+  tag:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create tag if absent; refuse to move existing tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null || true)
+          if [ -z "$existing" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$RELEASE_SHA"
+          elif [ "$existing" != "$RELEASE_SHA" ]; then
+            echo 'Tag exists at a different commit; stopping.' >&2
+            exit 1
+          fi
+
+  publish:
+    needs: tag
+    if: inputs.publish_npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b8c2aeefad2c9db80af8df1660d441e81122b7c0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm --version
+      - run: npm ci
+      - run: npm publish --access public --provenance
