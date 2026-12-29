@@ -2,6 +2,8 @@
 
 DevStarter Check focuses on making Node.js project onboarding easier. Version 0.2.0 adds configurable warning exceptions, package-manager alignment and a reusable GitHub Action.
 
+Version 0.2.0 is available on [npm](https://www.npmjs.com/package/devstarter-check/v/0.2.0) and [GitHub Marketplace](https://github.com/marketplace/actions/devstarter-check).
+
 ## Proposed improvements
 
 - Add a JSON Schema for the configuration so editors can offer completion.
@@ -10,7 +12,6 @@ DevStarter Check focuses on making Node.js project onboarding easier. Version 0.
 - Explore workspace-aware checks for monorepos, with clear limits on directory traversal.
 - Provide examples of how teachers can use the JSON report in coursework tooling.
 - Gather feedback from real users before deciding which checks should become defaults.
-- Publish the package to npm after maintainer authentication and 2FA are complete.
 
 These are proposed features, not completed functionality.
 

@@ -6,37 +6,20 @@ New contributors often have to guess which Node.js version to use, how to run te
 
 ## Quick start
 
-Requires Node.js 20 or newer. From a clone or an extracted source archive:
+With Node.js 20 or newer, run this command from the project you want to check.
 
 ```sh
-npm ci
-npm test
-npm run check
+npx devstarter-check@0.2.0 .
 ```
 
-Check another project:
+For a project that runs the check regularly, install it as a development dependency. Use strict mode to make warnings fail the check.
 
 ```sh
-node bin/devstarter-check.js /path/to/project
-node bin/devstarter-check.js /path/to/project --json --strict
+npm install --save-dev devstarter-check
+npx devstarter-check . --strict
 ```
 
-You can also install a local development build:
-
-```sh
-npm pack
-npm install -g ./devstarter-check-0.2.0.tgz
-devstarter-check /path/to/project
-```
-
-For a published release asset, install directly from GitHub without cloning the repository:
-
-```sh
-npm install -g https://github.com/Marto69123/devstarter-check/releases/download/v0.2.0/devstarter-check-0.2.0.tgz
-devstarter-check .
-```
-
-npm registry publication is pending. See [GitHub Releases](https://github.com/Marto69123/devstarter-check/releases) for available versions.
+Find the package on [npm](https://www.npmjs.com/package/devstarter-check), the action on [GitHub Marketplace](https://github.com/marketplace/actions/devstarter-check), and the source archives on [GitHub Releases](https://github.com/Marto69123/devstarter-check/releases).
 
 ## Example
 
@@ -121,7 +104,7 @@ If `packageManager` is declared, the checker verifies consistency with recognize
 
 ## Library API
 
-Install the packed tarball locally first (or use the source path during development). The package is ESM and includes TypeScript declarations.
+Run `npm install devstarter-check` in your project. The package is ESM and includes TypeScript declarations.
 
 ```js
 import { inspectProject, formatReport, hasFailures } from 'devstarter-check';
@@ -149,9 +132,11 @@ The tests cover the library, error handling, safe inspection, and CLI exit codes
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved, [ROADMAP.md](ROADMAP.md) for proposed improvements and [SECURITY.md](SECURITY.md) for security reporting.
 
-## Status
+## First contributions
 
-Version 0.2.0 builds on the initial release with configurable warning exceptions, package-manager alignment and a reusable GitHub Action. Adoption, dependents, community contributions, and registry download counts are not yet established. Current impact should be measured from the public repository and registry after release, not estimated from this source archive.
+Try the checker on a Node.js project and [report a confusing warning](https://github.com/Marto69123/devstarter-check/issues). Include the Node.js version, the relevant check ID and what you expected. Remove personal paths and private configuration before sharing.
+
+Interested in a first pull request? Help write a [beginner walkthrough](https://github.com/Marto69123/devstarter-check/issues/2), design a [Markdown report](https://github.com/Marto69123/devstarter-check/issues/3), or add an [editor schema](https://github.com/Marto69123/devstarter-check/issues/4). Check the issue for current progress before starting.
 
 ## License
 
