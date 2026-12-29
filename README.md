@@ -9,7 +9,7 @@ New contributors often have to guess which Node.js version to use, how to run te
 With Node.js 20 or newer, run this command from the project you want to check.
 
 ```sh
-npx devstarter-check@0.2.0 .
+npx devstarter-check .
 ```
 
 For a project that runs the check regularly, install it as a development dependency. Use strict mode to make warnings fail the check.
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      - uses: Marto69123/devstarter-check@v0.2.0
+      - uses: Marto69123/devstarter-check@v0.3.0
         with:
           strict: 'true'
 ```
@@ -164,7 +164,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved, [ROADMAP.md](ROADMAP.md)
 
 Try the checker on a Node.js project and [report a confusing warning](https://github.com/Marto69123/devstarter-check/issues). Include the Node.js version, the relevant check ID and what you expected. Remove personal paths and private configuration before sharing.
 
-Interested in a first pull request? Help write a [beginner walkthrough](https://github.com/Marto69123/devstarter-check/issues/2), design a [Markdown report](https://github.com/Marto69123/devstarter-check/issues/3), or add an [editor schema](https://github.com/Marto69123/devstarter-check/issues/4). Check the issue for current progress before starting.
+Interested in a first pull request? Browse the [open issues](https://github.com/Marto69123/devstarter-check/issues) and comment before starting work.
 
 ## License
 
