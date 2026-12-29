@@ -44,18 +44,23 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: b8c2aeefad2c9db80af8df1660d441e81122b7c0
+          fetch-depth: 0
       - name: Create tag if absent; refuse to move existing tags
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null || true)
-          if [ -z "$existing" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$RELEASE_SHA"
-          elif [ "$existing" != "$RELEASE_SHA" ]; then
-            echo 'Tag exists at a different commit; stopping.' >&2
-            exit 1
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            existing=$(git rev-list -n 1 "refs/tags/$RELEASE_TAG")
+            if [ "$existing" != "$RELEASE_SHA" ]; then
+              echo "Tag points to $existing, expected $RELEASE_SHA; stopping." >&2
+              exit 1
+            fi
+          else
+            git tag "$RELEASE_TAG" "$RELEASE_SHA"
           fi
+          git push origin "refs/tags/$RELEASE_TAG"
 
   publish:
     needs: tag
