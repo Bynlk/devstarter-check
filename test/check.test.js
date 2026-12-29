@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { inspectProject, hasFailures, formatReport } from '../src/index.js';
+import { inspectProject, hasFailures, formatReport, formatMarkdown } from '../src/index.js';
 
 const cli = fileURLToPath(new URL('../bin/devstarter-check.js', import.meta.url));
 
@@ -154,6 +154,40 @@ test('plain text report includes status and summary', async t => {
   const report = await inspectProject(await fixture(t, goodManifest, goodFiles));
   assert.match(formatReport(report), /\[PASS\]/);
   assert.match(formatReport(report), /9 passed · 0 warnings · 0 errors/);
+});
+
+test('Markdown lists findings and totals without the local directory', async t => {
+  const report = await inspectProject(await fixture(t, null));
+  const output = formatMarkdown(report);
+  assert.ok(output.includes('| manifest | ERROR | No package.json found. | Run npm init'));
+  assert.match(output, /0 passed · 3 warnings · 1 errors · 0 notes/);
+  assert.ok(!output.includes(report.directory));
+});
+
+test('Markdown keeps special characters and line breaks inside their cells', () => {
+  const output = formatMarkdown({
+    checks: [{ id: 'a|b', status: 'info', message: '<b> & `code`\r\n[next](url)', suggestion: '*fix* \\ | ~now~' }],
+    summary: { pass: 0, warn: 0, error: 0, info: 1 }
+  });
+  assert.ok(output.includes('| a\\|b | INFO | &lt;b&gt; &amp; \\`code\\`<br>\\[next\\](url) | \\*fix\\* \\\\ \\| \\~now\\~ |'));
+});
+
+test('Markdown handles an empty report', () => {
+  const output = formatMarkdown({ checks: [], summary: { pass: 0, warn: 0, error: 0, info: 0 } });
+  assert.match(output, /0 passed · 0 warnings · 0 errors · 0 notes/);
+  assert.doesNotMatch(output, /undefined/);
+});
+
+test('CLI Markdown keeps exit codes and cannot be combined with JSON', async t => {
+  const dir = await fixture(t, goodManifest, goodFiles);
+  const out = run('--markdown', '--strict', '--', dir);
+  assert.equal(out.status, 0);
+  assert.equal(out.stdout, formatMarkdown(await inspectProject(dir)) + '\n');
+  assert.match(out.stdout, /\| name \| PASS \| Project has a package name\. \|  \|/);
+  assert.equal(run('--markdown', await fixture(t, null)).status, 1);
+  assert.equal(run('--strict', '--markdown', await fixture(t, {})).status, 1);
+  assert.equal(run('--markdown', '--json').status, 2);
+  assert.equal(run('--json', '--markdown').status, 2);
 });
 
 test('CLI emits valid JSON and proper status', async t => {
