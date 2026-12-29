@@ -35,7 +35,7 @@ DevStarter project check
 ...
 ```
 
-New to the checker? Work through the [example walkthrough](examples/README.md): it runs the checker on a small project with an intentionally incomplete setup, explains each warning, and shows how to fix them all.
+New to the checker? Work through the [example walkthrough](https://github.com/Marto69123/devstarter-check/blob/main/examples/README.md): it runs the checker on a small project with an intentionally incomplete setup, explains each warning, and shows how to fix them all.
 
 ## What it checks
 

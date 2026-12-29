@@ -14,7 +14,10 @@ From the root of this repository (Node.js 20 or newer):
 node bin/devstarter-check.js examples/incomplete-project
 ```
 
-Or, from anywhere, with the published package:
+Or with the published package, from a checkout of this repository. The npm
+package does not include the `examples/` directory, so
+`examples/incomplete-project` has to exist locally for this command to find
+it; it will not work from an arbitrary directory:
 
 ```sh
 npx devstarter-check@0.2.0 examples/incomplete-project
