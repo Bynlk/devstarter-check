@@ -301,6 +301,20 @@ test('configuration is optional and empty configuration is accepted', async t =>
   assert.equal(hasFailures(report, { strict: true }), false);
 });
 
+test('the bundled example project reports the documented warnings', async () => {
+  const dir = fileURLToPath(new URL('../examples/incomplete-project', import.meta.url));
+  const report = await inspectProject(dir);
+  assert.equal(report.summary.pass, 2);
+  assert.equal(report.summary.warn, 7);
+  assert.equal(report.summary.error, 0);
+  assert.deepEqual(
+    report.checks.filter(check => check.status === 'warn').map(check => check.id),
+    ['test-script', 'node-version', 'license-field', 'lockfile', 'readme', 'license-file', 'gitignore']
+  );
+  assert.equal(hasFailures(report), false);
+  assert.equal(hasFailures(report, { strict: true }), true);
+});
+
 test('configuration schema lists exactly the warnings the implementation accepts', async t => {
   const schema = JSON.parse(await readFile(new URL('../schema/devstarter-check.schema.json', import.meta.url), 'utf8'));
   assert.equal(schema.type, 'object');
