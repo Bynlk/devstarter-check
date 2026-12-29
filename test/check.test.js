@@ -266,3 +266,19 @@ test('configuration is optional and empty configuration is accepted', async t =>
   assert.equal(get(report, 'configuration'), undefined);
   assert.equal(hasFailures(report, { strict: true }), false);
 });
+
+test('configuration schema lists exactly the warnings the implementation accepts', async t => {
+  const schema = JSON.parse(await readFile(new URL('../schema/devstarter-check.schema.json', import.meta.url), 'utf8'));
+  assert.equal(schema.type, 'object');
+  assert.equal(schema.additionalProperties, false);
+  const warningIds = schema.properties.ignoreWarnings.items.enum;
+  assert.deepEqual(warningIds, ['name', 'test-script', 'node-version', 'license-field', 'lockfile', 'package-manager', 'readme', 'license-file', 'gitignore']);
+  for (const config of [...schema.examples, { ignoreWarnings: warningIds }, { ignoreWarnings: ['readme', 'readme'] }]) {
+    const report = await inspectProject(await fixture(t, { ...goodManifest, devstarterCheck: config }));
+    assert.notEqual(get(report, 'configuration')?.status, 'error');
+  }
+  for (const config of [{ ignoreWarnings: ['manifest'] }, { ignoreWarnings: 'readme' }, { unknown: true }, null, [], { ignoreWarnings: [1] }]) {
+    const report = await inspectProject(await fixture(t, { ...goodManifest, devstarterCheck: config }));
+    assert.equal(get(report, 'configuration')?.status, 'error');
+  }
+});

@@ -100,6 +100,18 @@ Only listed warning IDs are downgraded to informational notes; they stay visible
 
 Supported IDs: `name`, `test-script`, `node-version`, `license-field`, `lockfile`, `package-manager`, `readme`, `license-file`, `gitignore`. For example, an intentionally unpublished project might ignore a license warning, while an educational repository might allow a missing lockfile.
 
+The [standalone JSON Schema](schema/devstarter-check.schema.json) describes just the
+`devstarterCheck` object, not the entire package manifest. Editors or tooling
+can apply it to that nested object for autocomplete and validation. For a local
+copy, use `node_modules/devstarter-check/schema/devstarter-check.schema.json`;
+or reference the schema from a larger package.json schema under
+`properties.devstarterCheck`. Do not replace the schema for the entire
+package.json with this schema.
+
+Valid configuration: `{"ignoreWarnings":["readme"]}` or `{}`.
+Invalid configuration: `{"ignoreWarnings":["manifest"]}` (unsupported ID),
+`{"ignoreWarnings":"readme"}` (not an array), or `{"unknown":true}`.
+
 If `packageManager` is declared, the checker verifies consistency with recognized lockfile families (npm, pnpm, Yarn, Bun). It does not validate every version constraint or modify lockfiles.
 
 ## Library API

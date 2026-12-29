@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevStarter Check configuration",
+  "description": "The devstarterCheck object in package.json.",
+  "type": "object",
+  "properties": {
+    "ignoreWarnings": {
+      "description": "Downgrade supported warnings to informational notes without hiding errors.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "name",
+          "test-script",
+          "node-version",
+          "license-field",
+          "lockfile",
+          "package-manager",
+          "readme",
+          "license-file",
+          "gitignore"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {},
+    { "ignoreWarnings": ["license-file", "lockfile"] }
+  ]
+}
