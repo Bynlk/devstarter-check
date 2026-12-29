@@ -1,19 +1,34 @@
 # Roadmap
 
-DevStarter Check focuses on making Node.js project onboarding easier. Version 0.2.0 adds configurable warning exceptions, package-manager alignment and a reusable GitHub Action.
+DevStarter Check makes Node.js project onboarding easier through offline, read-only readiness checks and actionable suggestions.
 
-Version 0.2.0 is available on [npm](https://www.npmjs.com/package/devstarter-check/v/0.2.0) and [GitHub Marketplace](https://github.com/marketplace/actions/devstarter-check).
+## Shipped
 
-## Proposed improvements
+- v0.2.0: configurable warning exceptions, package-manager alignment, and a reusable GitHub Action.
+- v0.3.0: Markdown reports, a worked example and quick-start walkthrough, and a standalone configuration JSON Schema.
 
-- Add a JSON Schema for the configuration so editors can offer completion.
-- Add a Markdown report format for GitHub job summaries.
-- Add an optional check for documented setup commands.
-- Explore workspace-aware checks for monorepos, with clear limits on directory traversal.
-- Provide examples of how teachers can use the JSON report in coursework tooling.
-- Gather feedback from real users before deciding which checks should become defaults.
+Get the latest release on [npm](https://www.npmjs.com/package/devstarter-check) or use the [GitHub Action](https://github.com/marketplace/actions/devstarter-check). See [CHANGELOG.md](CHANGELOG.md) for release history.
 
-These are proposed features, not completed functionality.
+## Proposed next improvements
+
+The following are open proposals, not shipped features or promised release dates. Please discuss design changes in the relevant issue before implementing them.
+
+| Proposal | Issue |
+| --- | --- |
+| Optional readiness score | [#10](https://github.com/Marto69123/devstarter-check/issues/10) |
+| TypeScript starter example and regression tests | [#11](https://github.com/Marto69123/devstarter-check/issues/11) |
+| Readable and accessible terminal reports | [#12](https://github.com/Marto69123/devstarter-check/issues/12) |
+| Workspace-aware monorepo checks | [#13](https://github.com/Marto69123/devstarter-check/issues/13) |
+| Safe environment-file documentation | [#14](https://github.com/Marto69123/devstarter-check/issues/14) |
+| Opt-in guided remediation view | [#15](https://github.com/Marto69123/devstarter-check/issues/15) |
+
+Other ideas include an optional check for documented setup commands and examples of JSON reports in teaching tools. Gather feedback before making new checks default.
+
+## Help the project
+
+- Test the checker on real Node.js projects: [#5](https://github.com/Marto69123/devstarter-check/issues/5).
+- Find [beginner-friendly issues](https://github.com/Marto69123/devstarter-check/labels/good%20first%20issue) and read [CONTRIBUTING.md](CONTRIBUTING.md).
+- Keep changes offline, read-only, dependency-free where practical, and covered by tests.
 
 ## Measuring impact after release
 
