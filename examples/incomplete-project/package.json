@@ -1,0 +1,7 @@
+{
+    "description": "A tiny example project with an intentionally incomplete setup.",
+    "main": "index.js",
+    "name": "incomplete-project",
+    "type": "module",
+    "version": "0.1.0"
+}

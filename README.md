@@ -35,6 +35,8 @@ DevStarter project check
 ...
 ```
 
+New to the checker? Work through the [example walkthrough](examples/README.md): it runs the checker on a small project with an intentionally incomplete setup, explains each warning, and shows how to fix them all.
+
 ## What it checks
 
 - Valid JSON object in package.json
