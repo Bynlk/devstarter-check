@@ -142,6 +142,10 @@ export function hasFailures(report, { strict = false } = {}) {
   return report.summary.error > 0 || (strict && report.summary.warn > 0);
 }
 
+function formatSummary({ pass, warn, error, info }) {
+  return `${pass} passed · ${warn} warnings · ${error} errors · ${info} notes`;
+}
+
 /** Convert a report into a plain-text checklist. */
 export function formatReport(report) {
   const lines = ['DevStarter project check', ''];
@@ -149,7 +153,26 @@ export function formatReport(report) {
     lines.push('[' + check.status.toUpperCase() + '] ' + check.message);
     if (check.suggestion) lines.push('  → ' + check.suggestion);
   }
-  const { pass, warn, error, info } = report.summary;
-  lines.push('', `${pass} passed · ${warn} warnings · ${error} errors · ${info} notes`);
+  lines.push('', formatSummary(report.summary));
+  return lines.join('\n');
+}
+
+function markdownCell(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replace(/[\\|`*_[\]~]/g, '\\$&')
+    .replace(/\r\n?|\n/g, '<br>');
+}
+
+/** Format the checks for a GitHub step summary without the local directory. */
+export function formatMarkdown(report) {
+  const lines = [
+    '## DevStarter project check', '', formatSummary(report.summary), '',
+    '| Check ID | Status | Message | Suggestion |',
+    '| --- | --- | --- | --- |'
+  ];
+  for (const { id, status, message, suggestion } of report.checks) {
+    const cells = [id, status.toUpperCase(), message, suggestion ?? ''];
+    lines.push('| ' + cells.map(markdownCell).join(' | ') + ' |');
+  }
   return lines.join('\n');
 }

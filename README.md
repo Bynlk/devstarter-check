@@ -52,6 +52,7 @@ Checks only the selected directory. This is a lightweight convention checker, no
 | --- | --- |
 | `[directory]` | Project directory; default is the current directory |
 | `--json` | Output a JSON report for integration |
+| `--markdown` | Print a Markdown table without the project directory; cannot be combined with `--json` |
 | `--strict` | Treat warnings as failing checks |
 | `--help` | Print help |
 | `--version` | Print package version |
@@ -83,6 +84,19 @@ jobs:
 ```
 
 The action requires Node.js 20+ on PATH. It accepts `directory` (default `.`), `strict` (`true` or `false`, default `false`), and `format` (`text` or `json`). It exits with the same status as the CLI. For production workflows, pin third-party actions to the reviewed commit SHA.
+
+### Write a step summary
+
+If you have installed the CLI as a development dependency, add this step after `npm ci`:
+
+```yaml
+- name: Summarize project readiness
+  run: npx --no-install devstarter-check . --markdown --strict >> "$GITHUB_STEP_SUMMARY"
+```
+
+The CLI writes the counts and a row per check, including suggestions, even when the check fails.
+Redirecting the output keeps the exit code. The library exports `formatMarkdown(report)` for the same
+output without writing a file.
 
 ## Configure intentional exceptions
 
