@@ -54,6 +54,7 @@ Checks only the selected directory. This is a lightweight convention checker, no
 | --- | --- |
 | `[directory]` | Project directory; default is the current directory |
 | `--json` | Output a JSON report for integration |
+| `--markdown` | Print a Markdown table without the project directory; cannot be combined with `--json` |
 | `--strict` | Treat warnings as failing checks |
 | `--help` | Print help |
 | `--version` | Print package version |
@@ -86,6 +87,19 @@ jobs:
 
 The action requires Node.js 20+ on PATH. It accepts `directory` (default `.`), `strict` (`true` or `false`, default `false`), and `format` (`text` or `json`). It exits with the same status as the CLI. For production workflows, pin third-party actions to the reviewed commit SHA.
 
+### Write a step summary
+
+If you have installed the CLI as a development dependency, add this step after `npm ci`:
+
+```yaml
+- name: Summarize project readiness
+  run: npx --no-install devstarter-check . --markdown --strict >> "$GITHUB_STEP_SUMMARY"
+```
+
+The CLI writes the counts and a row per check, including suggestions, even when the check fails.
+Redirecting the output keeps the exit code. The library exports `formatMarkdown(report)` for the same
+output without writing a file.
+
 ## Configure intentional exceptions
 
 A project may intentionally omit some conventions. In its own `package.json`, add:
@@ -101,6 +115,18 @@ A project may intentionally omit some conventions. In its own `package.json`, ad
 Only listed warning IDs are downgraded to informational notes; they stay visible in the report. Errors can never be ignored. Passing checks keep their status. Invalid configuration is an error.
 
 Supported IDs: `name`, `test-script`, `node-version`, `license-field`, `lockfile`, `package-manager`, `readme`, `license-file`, `gitignore`. For example, an intentionally unpublished project might ignore a license warning, while an educational repository might allow a missing lockfile.
+
+The [standalone JSON Schema](schema/devstarter-check.schema.json) describes just the
+`devstarterCheck` object, not the entire package manifest. Editors or tooling
+can apply it to that nested object for autocomplete and validation. For a local
+copy, use `node_modules/devstarter-check/schema/devstarter-check.schema.json`;
+or reference the schema from a larger package.json schema under
+`properties.devstarterCheck`. Do not replace the schema for the entire
+package.json with this schema.
+
+Valid configuration: `{"ignoreWarnings":["readme"]}` or `{}`.
+Invalid configuration: `{"ignoreWarnings":["manifest"]}` (unsupported ID),
+`{"ignoreWarnings":"readme"}` (not an array), or `{"unknown":true}`.
 
 If `packageManager` is declared, the checker verifies consistency with recognized lockfile families (npm, pnpm, Yarn, Bun). It does not validate every version constraint or modify lockfiles.
 

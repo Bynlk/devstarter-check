@@ -14,3 +14,4 @@ export interface Report {
 export function inspectProject(directory?: string): Promise<Report>;
 export function hasFailures(report: Report, options?: { strict?: boolean }): boolean;
 export function formatReport(report: Report): string;
+export function formatMarkdown(report: Report): string;

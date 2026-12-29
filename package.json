@@ -20,6 +20,7 @@
   "files": [
     "src",
     "bin",
+    "schema",
     "README.md",
     "LICENSE"
   ],
