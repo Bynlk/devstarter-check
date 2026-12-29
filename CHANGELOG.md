@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Added Markdown readiness reports via `--markdown` and `formatMarkdown(report)`, including GitHub Actions step summary guidance (#6).
+- Added a beginner-friendly example project, walkthrough and regression test (#7).
+- Added a standalone JSON Schema for the `devstarterCheck` configuration, included in the npm package (#8).
+
+Thanks to @zakehowell, @sarthakshetty94 and @askarthemasss for their contributions.
+
 ## 0.2.0
 
 - Added package-manager declaration and lockfile consistency checks.
